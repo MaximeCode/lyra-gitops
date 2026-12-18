@@ -1,0 +1,17 @@
+# Contournement local, sans toucher au Vagrantfile du TP.
+# Usage : VAGRANT_VAGRANTFILE=Vagrantfile.portfix vagrant up
+#
+# shortcut: sous macOS 27, Socket.tcp(connect_timeout:) du Ruby embarqué de Vagrant 2.4.9
+# croit chaque port déjà pris → faux "port collision". On teste par un connect bloquant
+# (en local, un refus est immédiat). À supprimer dès qu'une version de Vagrant corrige le bug.
+module Vagrant::Util::IsPortOpen
+  def is_port_open?(host, port)
+    Socket.tcp(host, port).close
+    true
+  rescue Errno::ETIMEDOUT, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ENETUNREACH,
+         Errno::EACCES, Errno::ENOTCONN, Errno::EALREADY, Errno::EADDRNOTAVAIL
+    false
+  end
+end
+
+load File.expand_path("Vagrantfile", __dir__)
